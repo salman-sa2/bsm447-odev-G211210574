@@ -7,6 +7,8 @@ import {
   FlatList,
   StyleSheet,
   ActivityIndicator,
+  TextInput,        
+  TouchableOpacity,
 } from 'react-native';
 
 // Türkiye'deki illerin bilgilerini alacağımız API adresi
@@ -22,6 +24,9 @@ export default function App() {
 
   // Hata mesajını tutan state
   const [error, setError] = useState(null);
+
+  // Kullanıcının arama kutusuna yazdığı metni tutar.
+  const [search, setSearch] = useState('');
 
 
   // ==========================================
@@ -79,6 +84,27 @@ export default function App() {
     fetchCities();
   }, []);
 
+  // ==========================================
+  // ARAMA METNİNE GÖRE İLLERİ FİLTRELEME
+  // ==========================================
+
+  // Kullanıcının yazdığı metne göre yeni bir dizi oluşturuyoruz.
+  // Orijinal cities dizisini değiştirmiyoruz.
+
+  const searchedCities = cities.filter((city) => { 
+
+    // İl adını Türkçe kurallarına göre küçük harfe dönüştür.
+    const cityName = city.name.toLocaleLowerCase('tr-TR');
+
+    // Arama metninin başındaki ve sonundaki boşlukları sil.
+    // Daha sonra Türkçe kurallarına göre küçük harfe dönüştür.
+    const searchText = search.trim().toLocaleLowerCase('tr-TR');
+
+    // İl adı, arama metnini içeriyorsa true döndür.
+    // true olan iller yeni dizimize eklenir.
+    return cityName.includes(searchText);
+
+  });
 
   // ==========================================
   // 2. İL KARTININ OLUŞTURULMASI (YENİ)
@@ -196,17 +222,72 @@ export default function App() {
       {!loading && !error && (
 
         <>
+          
+          {/* ====================================== */}
+          {/* ARAMA KUTUSU                          */}
+          {/* ====================================== */}
+
+          <View style={styles.searchContainer}>
+
+            {/* Kullanıcıdan il adı almak için TextInput */}
+            <TextInput
+
+              // Arama kutusunun tasarımı
+              style={styles.searchInput}
+
+              // Arama kutusu boşken gösterilecek açıklama
+              placeholder="İl adı ara..."
+
+              // Açıklama yazısının rengi
+              placeholderTextColor="#94A3B8"
+
+              // Arama kutusunun mevcut değeri
+              value={search}
+
+              // Kullanıcı her harf yazdığında search state'ini güncelle.
+              onChangeText={(text) => setSearch(text)}
+
+              // Klavyenin otomatik düzeltme özelliğini kapat.
+              autoCorrect={false}
+
+              // Klavyenin otomatik büyük harf özelliğini kapat.
+              autoCapitalize="none"
+
+            />
+
+            {/* Arama kutusu boş değilse temizleme düğmesini göster. */}
+            {search.length > 0 && (
+
+              <TouchableOpacity
+
+                style={styles.clearButton}
+
+                // Düğmeye basıldığında arama metnini temizle.
+                onPress={() => setSearch('')}
+
+              >
+
+                <Text style={styles.clearButtonText}>
+                  ✕
+                </Text>
+
+              </TouchableOpacity>
+
+            )}
+
+          </View>
 
           {/* Toplam il sayısı */}
+          {/* Arama sonucundaki güncel il sayısını göster. */}
           <Text style={styles.subtitle}>
-            Toplam {cities.length} il bulundu.
+            Toplam {searchedCities.length} il bulundu.
           </Text>
 
           {/* FlatList ile illeri listeliyoruz */}
           <FlatList
 
             // Listelenecek il dizisi
-            data={cities}
+            data={searchedCities}
 
             // Her ilin görünümünü oluşturan fonksiyon
             renderItem={renderCity}
@@ -217,8 +298,26 @@ export default function App() {
             // Listenin iç boşlukları
             contentContainerStyle={styles.listContent}
 
-            // Sağdaki kaydırma çubuğunu gizle
-            showsVerticalScrollIndicator={false}
+            // Sağdaki kaydırma çubuğunu goster
+            showsVerticalScrollIndicator={true}
+
+            // Arama sonucunda hiç il bulunamazsa
+            // kullanıcıya bilgilendirme mesajı göster.
+            ListEmptyComponent={
+
+              <View style={styles.emptyContainer}>
+
+                <Text style={styles.emptyTitle}>
+                  Sonuç bulunamadı.
+                </Text>
+
+                <Text style={styles.emptyText}>
+                  Farklı bir il adı ile tekrar arayın.
+                </Text>
+
+              </View>
+
+            }
 
           />
 
@@ -363,5 +462,69 @@ const styles = StyleSheet.create({
     fontSize: 16,
     color: 'red',
   },
+
+  // ==========================================
+// ARAMA KUTUSU TASARIMI
+// ==========================================
+
+// Arama kutusu ve temizleme düğmesinin ana alanı
+searchContainer: {
+  flexDirection: 'row',
+  alignItems: 'center',
+  backgroundColor: '#FFFFFF',
+  borderWidth: 1,
+  borderColor: '#CBD5E1',
+  borderRadius: 12,
+  marginHorizontal: 16,
+  marginTop: 16,
+  paddingHorizontal: 15,
+},
+
+// Kullanıcının metin yazdığı alan
+searchInput: {
+  flex: 1,
+  height: 50,
+  fontSize: 16,
+  color: '#193B54',
+},
+
+// Aramayı temizleyen X düğmesi
+clearButton: {
+  padding: 10,
+},
+
+// X düğmesinin yazı görünümü
+clearButtonText: {
+  fontSize: 18,
+  color: '#64748B',
+  fontWeight: 'bold',
+},
+
+
+// ==========================================
+// BOŞ LİSTE TASARIMI
+// ==========================================
+
+// Arama sonucu bulunamadığında gösterilen alan
+emptyContainer: {
+  alignItems: 'center',
+  paddingVertical: 50,
+  paddingHorizontal: 15,
+},
+
+// Sonuç bulunamadı başlığı
+emptyTitle: {
+  fontSize: 19,
+  fontWeight: 'bold',
+  color: '#193B54',
+  marginBottom: 8,
+},
+
+// Kullanıcıya gösterilen açıklama
+emptyText: {
+  fontSize: 14,
+  color: '#64748B',
+  textAlign: 'center',
+},
 
 });
