@@ -1,331 +1,141 @@
 
-import { useState, useEffect } from 'react';
-
-import {
-  View,
-  Text,
-  FlatList,
-  StyleSheet,
-  ActivityIndicator,
-  TextInput,        
-  TouchableOpacity,
-} from 'react-native';
-
-// Türkiye'deki illerin bilgilerini alacağımız API adresi
-const API_URL = 'https://api.turkiyeapi.dev/v1/provinces';
-
-export default function App() {
-
-  // İç Anadolu illerini tutan state
-  const [cities, setCities] = useState([]);
-
-  // Verilerin yüklenme durumunu tutan state
-  const [loading, setLoading] = useState(true);
-
-  // Hata mesajını tutan state
-  const [error, setError] = useState(null);
-
-  // Kullanıcının arama kutusuna yazdığı metni tutar.
-  const [search, setSearch] = useState('');
+import { Text } from 'react-native';
 
 
-  // ==========================================
-  // 1. API BAĞLANTISI VE VERİ ÇEKME
-  // ==========================================
+// ==========================================
+// NAVİGASYON KÜTÜPHANELERİ
+// ==========================================
 
-  const fetchCities = async () => {
+// Bütün navigasyon sistemini kapsayan ana bileşen
+import { NavigationContainer } from '@react-navigation/native';
 
-    try {
+// Ekranlar arasında ileri ve geri geçiş için
+import { createNativeStackNavigator } from '@react-navigation/native-stack';
 
-      // API'ye GET isteği gönderiyoruz.
-      const response = await fetch(API_URL);
+// Alt sekmeleri oluşturmak için
+import { createBottomTabNavigator } from '@react-navigation/bottom-tabs';
 
-      // Sunucu başarılı cevap vermediyse hata oluştur.
-      if (!response.ok) {
-        throw new Error('API bağlantısı başarısız!');
-      }
-
-      // Gelen cevabı JSON formatına dönüştür.
-      const result = await response.json();
-
-      // API'den gelen bütün illeri al.
-      const allCities = result.data;
-
-      // Sadece İç Anadolu Bölgesi'ndeki illeri seç.
-      const filteredCities = allCities.filter(
-        (city) => city.region.tr === 'İç Anadolu'
-      );
-
-      // Filtrelenen illeri state içerisine kaydet.
-      setCities(filteredCities);
-
-      // Sonuçları terminalde kontrol et.
-      console.log('Toplam il sayısı:', allCities.length);
-      console.log('İç Anadolu il sayısı:', filteredCities.length);
-
-    } catch (err) {
-
-      // Bağlantı hatası oluşursa hata mesajını kaydet.
-      console.log('Hata:', err.message);
-      setError('İl bilgileri alınamadı.');
-
-    } finally {
-
-      // Veri çekme işleminin bittiğini belirt.
-      setLoading(false);
-
-    }
-
-  };
-
-  // Uygulama ilk açıldığında API fonksiyonunu çalıştır.
-  // Boş [] dizisi gereksiz API isteklerini engeller.
-  useEffect(() => {
-    fetchCities();
-  }, []);
-
-  // ==========================================
-  // ARAMA METNİNE GÖRE İLLERİ FİLTRELEME
-  // ==========================================
-
-  // Kullanıcının yazdığı metne göre yeni bir dizi oluşturuyoruz.
-  // Orijinal cities dizisini değiştirmiyoruz.
-
-  const searchedCities = cities.filter((city) => { 
-
-    // İl adını Türkçe kurallarına göre küçük harfe dönüştür.
-    const cityName = city.name.toLocaleLowerCase('tr-TR');
-
-    // Arama metninin başındaki ve sonundaki boşlukları sil.
-    // Daha sonra Türkçe kurallarına göre küçük harfe dönüştür.
-    const searchText = search.trim().toLocaleLowerCase('tr-TR');
-
-    // İl adı, arama metnini içeriyorsa true döndür.
-    // true olan iller yeni dizimize eklenir.
-    return cityName.includes(searchText);
-
-  });
-
-  // ==========================================
-  // 2. İL KARTININ OLUŞTURULMASI (YENİ)
-  // ==========================================
-
-  // FlatList bu fonksiyonu her il için çalıştırır.
-  // item: API'den gelen tek bir ilin bilgileridir.
-  const renderCity = ({ item }) => {
-
-    return (
-
-      // Bir ilin bütün bilgilerini kapsayan kart
-      <View style={styles.card}>
-
-        {/* İl plaka numarasının bulunduğu kutu */}
-        <View style={styles.plateBox}>
-
-          <Text style={styles.plateText}>
-
-            {/* Tek haneli plakaların başına 0 ekle.
-                Örneğin: 6 -> 06 */}
-
-            {item.id.toString().padStart(2, '0')}
-
-          </Text>
-
-        </View>
-
-        {/* İl bilgilerinin bulunduğu bölüm */}
-        <View style={styles.cityInfo}>
-
-          {/* İl adı */}
-          <Text style={styles.cityName}>
-            {item.name}
-          </Text>
-
-          {/* İl nüfusu */}
-          {/* Sayıyı Türkçe sayı formatına dönüştür.
-              Örneğin: 1500000 -> 1.500.000 */}
-
-          <Text style={styles.cityPopulation}>
-            Nüfus: {item.population.toLocaleString('tr-TR')}
-          </Text>
-
-          {/* İlin bulunduğu bölge */}
-          <Text style={styles.cityRegion}>
-            Bölge: {item.region.tr}
-          </Text>
-
-        </View>
-
-      </View>
-
-    );
-
-  };
+// Telefonun güvenli ekran alanını yönetmek için
+import { SafeAreaProvider } from 'react-native-safe-area-context';
 
 
-  // ==========================================
-  // 3. ANA EKRAN
-  // ==========================================
+// ==========================================
+// EKRAN DOSYALARINI IMPORT ET
+// ==========================================
+
+import ListScreen from './screens/ListScreen';
+import DetailScreen from './screens/DetailScreen';
+import SavedScreen from './screens/SavedScreen';
+
+
+// Stack Navigator nesnesini oluştur.
+const Stack = createNativeStackNavigator();
+
+// Bottom Tab Navigator nesnesini oluştur.
+const Tab = createBottomTabNavigator();
+
+
+// ==========================================
+// 1. BOTTOM TAB NAVIGATOR
+// ==========================================
+
+// Bu fonksiyon uygulamanın alt sekmelerini oluşturur.
+// İller ve Kaydedilenler olmak üzere iki sekmemiz var.
+
+function MainTabs() {
 
   return (
 
-    <View style={styles.container}>
+    <Tab.Navigator
 
-      {/* Uygulamanın üst başlık bölümü */}
-      <View style={styles.header}>
+      // Uygulama açıldığında ilk olarak liste ekranı açılsın.
+      initialRouteName="List"
 
-        <Text style={styles.title}>
-          İç Anadolu Rehberi
-        </Text>
+      // Bütün alt sekmeler için ortak ayarlar
+      screenOptions={{
 
-        <Text style={styles.headerSubtitle}>
-          Türkiye'nin merkezini keşfet
-        </Text>
+        // Kendi başlık tasarımımız olduğu için
+        // varsayılan navigasyon başlığını gizle.
+        headerShown: false,
 
-      </View>
+        // Seçili sekmenin rengi
+        tabBarActiveTintColor: '#193B54',
+
+        // Seçili olmayan sekmenin rengi
+        tabBarInactiveTintColor: '#94A3B8',
+
+        // Alt sekme yazılarının tasarımı
+        tabBarLabelStyle: {
+          fontSize: 12,
+          fontWeight: '600',
+        },
+
+        // Alt sekme çubuğunun tasarımı
+        tabBarStyle: {
+          backgroundColor: '#FFFFFF',
+          borderTopColor: '#E2E8F0',
+        },
+
+      }}
+
+    >
+
+      {/* BİRİNCİ SEKME: İller */}
+      <Tab.Screen
+
+        // Navigasyon içerisinde kullanılan ekran adı
+        name="List"
+
+        // Bu sekmede açılacak ekran dosyası
+        component={ListScreen}
+
+        options={{
+
+          // Kullanıcının göreceği sekme adı
+          tabBarLabel: 'İller',
+
+          // Sekmenin simgesi
+          tabBarIcon: ({ color, size }) => (
+
+            <Text style={{ color, fontSize: size }}>
+              ☷
+            </Text>
+
+          ),
+
+        }}
+
+      />
 
 
-      {/* Veri yüklenirken dönen göstergeyi göster */}
-      {loading && (
+      {/* İKİNCİ SEKME: Kaydedilenler */}
+      <Tab.Screen
 
-        <View style={styles.center}>
+        name="Saved"
 
-          <ActivityIndicator
-            size="large"
-            color="#193B54"
-          />
+        component={SavedScreen}
 
-          <Text style={styles.loadingText}>
-            Veriler yükleniyor...
-          </Text>
+        options={{
 
-        </View>
+          tabBarLabel: 'Kaydedilenler',
 
-      )}
+          // Favori sekmesinin simgesi
+          tabBarIcon: ({ color, size, focused }) => (
 
+            <Text style={{ color, fontSize: size }}>
+              {focused ? '★' : '☆'}
+            </Text>
 
-      {/* API bağlantısında hata oluşursa göster */}
-      {error && (
+          ),
 
-        <View style={styles.center}>
+          // Ek kuralımız olan tabBarBadge
+          // özelliğini kayıt sistemiyle birlikte ekleyeceğiz.
 
-          <Text style={styles.error}>
-            {error}
-          </Text>
+        }}
 
-        </View>
+      />
 
-      )}
-
-
-      {/* Veriler başarıyla geldiğinde listeyi göster */}
-      {!loading && !error && (
-
-        <>
-          
-          {/* ====================================== */}
-          {/* ARAMA KUTUSU                          */}
-          {/* ====================================== */}
-
-          <View style={styles.searchContainer}>
-
-            {/* Kullanıcıdan il adı almak için TextInput */}
-            <TextInput
-
-              // Arama kutusunun tasarımı
-              style={styles.searchInput}
-
-              // Arama kutusu boşken gösterilecek açıklama
-              placeholder="İl adı ara..."
-
-              // Açıklama yazısının rengi
-              placeholderTextColor="#94A3B8"
-
-              // Arama kutusunun mevcut değeri
-              value={search}
-
-              // Kullanıcı her harf yazdığında search state'ini güncelle.
-              onChangeText={(text) => setSearch(text)}
-
-              // Klavyenin otomatik düzeltme özelliğini kapat.
-              autoCorrect={false}
-
-              // Klavyenin otomatik büyük harf özelliğini kapat.
-              autoCapitalize="none"
-
-            />
-
-            {/* Arama kutusu boş değilse temizleme düğmesini göster. */}
-            {search.length > 0 && (
-
-              <TouchableOpacity
-
-                style={styles.clearButton}
-
-                // Düğmeye basıldığında arama metnini temizle.
-                onPress={() => setSearch('')}
-
-              >
-
-                <Text style={styles.clearButtonText}>
-                  ✕
-                </Text>
-
-              </TouchableOpacity>
-
-            )}
-
-          </View>
-
-          {/* Toplam il sayısı */}
-          {/* Arama sonucundaki güncel il sayısını göster. */}
-          <Text style={styles.subtitle}>
-            Toplam {searchedCities.length} il bulundu.
-          </Text>
-
-          {/* FlatList ile illeri listeliyoruz */}
-          <FlatList
-
-            // Listelenecek il dizisi
-            data={searchedCities}
-
-            // Her ilin görünümünü oluşturan fonksiyon
-            renderItem={renderCity}
-
-            // Her il için benzersiz anahtar
-            keyExtractor={(item) => item.id.toString()}
-
-            // Listenin iç boşlukları
-            contentContainerStyle={styles.listContent}
-
-            // Sağdaki kaydırma çubuğunu goster
-            showsVerticalScrollIndicator={true}
-
-            // Arama sonucunda hiç il bulunamazsa
-            // kullanıcıya bilgilendirme mesajı göster.
-            ListEmptyComponent={
-
-              <View style={styles.emptyContainer}>
-
-                <Text style={styles.emptyTitle}>
-                  Sonuç bulunamadı.
-                </Text>
-
-                <Text style={styles.emptyText}>
-                  Farklı bir il adı ile tekrar arayın.
-                </Text>
-
-              </View>
-
-            }
-
-          />
-
-        </>
-
-      )}
-
-    </View>
+    </Tab.Navigator>
 
   );
 
@@ -333,198 +143,81 @@ export default function App() {
 
 
 // ==========================================
-// 4. TASARIM VE STİLLER
+// 2. STACK NAVIGATOR
 // ==========================================
 
-const styles = StyleSheet.create({
+// Uygulamanın ana navigasyon sistemi.
+// MainTabs ve Detail ekranını yönetir.
 
-  // Ana ekranın tasarımı
-  container: {
-    flex: 1,
-    paddingTop: 40,
-    backgroundColor: '#F1F5F9',
-  },
+export default function App() {
 
-  // Üst başlık bölümünün tasarımı
-  header: {
-    backgroundColor: '#193B54',
-    paddingHorizontal: 20,
-    paddingVertical: 22,
-  },
+  return (
 
-  // Uygulamanın ana başlığı
-  title: {
-    fontSize: 26,
-    fontWeight: 'bold',
-    color: '#FFFFFF',
-  },
+    <SafeAreaProvider>
 
-  // Başlığın altındaki açıklama
-  headerSubtitle: {
-    fontSize: 14,
-    color: '#C7DAE8',
-    marginTop: 5,
-  },
+      {/* Bütün navigator bileşenlerini kapsar. */}
+      <NavigationContainer>
 
-  // Toplam il sayısını gösteren yazı
-  subtitle: {
-    fontSize: 14,
-    color: '#64748B',
-    marginHorizontal: 20,
-    marginVertical: 15,
-  },
+        <Stack.Navigator
 
-  // FlatList içerisindeki boşluklar
-  listContent: {
-    paddingHorizontal: 16,
-    paddingBottom: 25,
-  },
+          // İlk açılacak ekran alt sekmeler olsun.
+          initialRouteName="Main"
 
-  // Her ilin kart tasarımı
-  card: {
-    flexDirection: 'row', // Elemanları yan yana yerleştir
-    alignItems: 'center', // Dikey olarak ortala
-    backgroundColor: '#FFFFFF',
-    borderRadius: 12,    // Kartın köşelerini yuvarla
-    padding: 15,
-    marginBottom: 12,
+          // Bütün Stack ekranlarının ortak başlık tasarımı
+          screenOptions={{
 
-    // Android için gölge
-    elevation: 2,
+            headerStyle: {
+              backgroundColor: '#193B54',
+            },
 
-    // iOS için gölge
-    shadowColor: '#000000',
-    shadowOffset: { width: 0, height: 2 },
-    shadowOpacity: 0.08,
-    shadowRadius: 4,
-  },
+            // Başlık ve geri düğmesinin rengi
+            headerTintColor: '#FFFFFF',
 
-  // Plaka numarasının bulunduğu kutu
-  plateBox: {
-    width: 58,
-    height: 58,
-    borderRadius: 10,
-    backgroundColor: '#E2EDF4',
-    justifyContent: 'center',
-    alignItems: 'center',
-    marginRight: 15,
-  },
+            headerTitleStyle: {
+              fontWeight: 'bold',
+            },
 
-  // Plaka numarasının yazı tasarımı
-  plateText: {
-    fontSize: 23,
-    fontWeight: 'bold',
-    color: '#193B54',
-  },
+          }}
 
-  // İl bilgilerinin bulunduğu alan
-  cityInfo: {
-    flex: 1,
-  },
+        >
 
-  // İl adı
-  cityName: {
-    fontSize: 19,
-    fontWeight: 'bold',
-    color: '#193B54',
-    marginBottom: 5,
-  },
+          {/* Liste ve Kaydedilenler sekmelerini içeren ekran */}
+          <Stack.Screen
 
-  // İl nüfusu
-  cityPopulation: {
-    fontSize: 14,
-    color: '#64748B',
-    marginBottom: 3,
-  },
+            name="Main"
 
-  // Bölge adı
-  cityRegion: {
-    fontSize: 13,
-    color: '#64748B',
-  },
+            component={MainTabs}
 
-  // Yüklenme ve hata mesajlarını ortalamak için
-  center: {
-    flex: 1,
-    justifyContent: 'center',
-    alignItems: 'center',
-  },
+            // Çift başlık oluşmasını engelle.
+            options={{
+              headerShown: false,
+            }}
 
-  // Yükleniyor mesajı
-  loadingText: {
-    marginTop: 12,
-    fontSize: 16,
-    color: '#64748B',
-  },
-
-  // Hata mesajı
-  error: {
-    fontSize: 16,
-    color: 'red',
-  },
-
-  // ==========================================
-// ARAMA KUTUSU TASARIMI
-// ==========================================
-
-// Arama kutusu ve temizleme düğmesinin ana alanı
-searchContainer: {
-  flexDirection: 'row',
-  alignItems: 'center',
-  backgroundColor: '#FFFFFF',
-  borderWidth: 1,
-  borderColor: '#CBD5E1',
-  borderRadius: 12,
-  marginHorizontal: 16,
-  marginTop: 16,
-  paddingHorizontal: 15,
-},
-
-// Kullanıcının metin yazdığı alan
-searchInput: {
-  flex: 1,
-  height: 50,
-  fontSize: 16,
-  color: '#193B54',
-},
-
-// Aramayı temizleyen X düğmesi
-clearButton: {
-  padding: 10,
-},
-
-// X düğmesinin yazı görünümü
-clearButtonText: {
-  fontSize: 18,
-  color: '#64748B',
-  fontWeight: 'bold',
-},
+          />
 
 
-// ==========================================
-// BOŞ LİSTE TASARIMI
-// ==========================================
+          {/* İl detay ekranı */}
+          <Stack.Screen
 
-// Arama sonucu bulunamadığında gösterilen alan
-emptyContainer: {
-  alignItems: 'center',
-  paddingVertical: 50,
-  paddingHorizontal: 15,
-},
+            name="Detail"
 
-// Sonuç bulunamadı başlığı
-emptyTitle: {
-  fontSize: 19,
-  fontWeight: 'bold',
-  color: '#193B54',
-  marginBottom: 8,
-},
+            component={DetailScreen}
 
-// Kullanıcıya gösterilen açıklama
-emptyText: {
-  fontSize: 14,
-  color: '#64748B',
-  textAlign: 'center',
-},
+            // Seçilen ilin adını ekran başlığında göster.
+            options={({ route }) => ({
 
-});
+              title: route.params.city.name,
+
+            })}
+
+          />
+
+        </Stack.Navigator>
+
+      </NavigationContainer>
+
+    </SafeAreaProvider>
+
+  );
+
+}
