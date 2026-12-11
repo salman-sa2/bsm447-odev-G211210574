@@ -2,79 +2,81 @@
 import {
   View,
   Text,
+  ScrollView,
   StyleSheet,
 } from 'react-native';
 
+import { SafeAreaView } from 'react-native-safe-area-context';
+
 
 // ==========================================
-// İL DETAY EKRANI
+// 1. YARDIMCI FONKSİYONLAR
 // ==========================================
 
-// route: Bu ekrana gönderilen parametreleri içerir.
+// Sayıları Türkçe sayı formatına dönüştürür.
+// Örneğin: 1500000 -> 1.500.000
+// Veri eksikse kullanıcıya "Bilinmiyor" gösterir.
 
-export default function DetailScreen({ route }) {
+function formatNumber(value, unit = '') {
 
-  // Liste ekranından gönderilen il bilgilerini al.
-  // navigation.navigate('Detail', { city: item })
-  // ile gönderdiğimiz veri burada bulunur.
+  if (typeof value !== 'number' || !Number.isFinite(value)) {
+    return 'Bilinmiyor';
+  }
 
-  const { city } = route.params;
+  return value.toLocaleString('tr-TR') + unit;
 
+}
+
+
+// API'den gelen true ve false değerlerini
+// Türkçe metne dönüştüren fonksiyon.
+
+function formatBoolean(value) {
+
+  if (value === true) {
+    return 'Evet';
+  }
+
+  if (value === false) {
+    return 'Hayır';
+  }
+
+  return 'Bilinmiyor';
+
+}
+
+
+// ==========================================
+// 2. TEKRAR KULLANILABİLİR BİLGİ KARTI
+// ==========================================
+
+// Her bilgi için ayrı tasarım yazmak yerine
+// ortak bir bileşen oluşturuyoruz.
+
+// icon: Kartın simgesi
+// label: Bilginin başlığı
+// value: Bilginin değeri
+
+function InfoCard({ icon, label, value }) {
 
   return (
 
-    <View style={styles.container}>
+    <View style={styles.statCard}>
 
-      {/* İl adı ve plaka numarasının bulunduğu kart */}
-      <View style={styles.heroCard}>
+      {/* Bilginin simgesi */}
+      <Text style={styles.statIcon}>
+        {icon}
+      </Text>
 
-        {/* İl plaka numarası */}
-        <Text style={styles.plate}>
-          {city.id.toString().padStart(2, '0')}
-        </Text>
+      {/* Bilginin başlığı */}
+      <Text style={styles.statLabel}>
+        {label}
+      </Text>
 
-        {/* İl adı */}
-        <Text style={styles.cityName}>
-          {city.name}
-        </Text>
-
-        {/* Bölge adı */}
-        <Text style={styles.region}>
-          {city.region.tr} Bölgesi
-        </Text>
-
-      </View>
-
-
-      {/* İl bilgilerinin bulunduğu kart */}
-      <View style={styles.infoCard}>
-
-        <Text style={styles.sectionTitle}>
-          İl Bilgileri
-        </Text>
-
-        {/* Nüfus bilgisi */}
-        <Text style={styles.label}>
-          Nüfus
-        </Text>
-
-        <Text style={styles.value}>
-          {city.population.toLocaleString('tr-TR')}
-        </Text>
-
-        {/* Bölge bilgisi */}
-        <Text style={styles.label}>
-          Bölge
-        </Text>
-
-        <Text style={styles.value}>
-          {city.region.tr}
-        </Text>
-
-      </View>
-
-      {/* Yüzölçümü, rakım, nüfus yoğunluğu
-          ve ilçe bilgilerini sonraki adımlarda ekleyeceğiz. */}
+      {/* Bilginin değeri */}
+      <Text style={styles.statValue}>
+        {value}
+      </Text>
 
     </View>
 
@@ -84,7 +86,237 @@ export default function DetailScreen({ route }) {
 
 
 // ==========================================
-// DETAY EKRANININ TASARIMI
+// 3. İL DETAY EKRANI
+// ==========================================
+
+export default function DetailScreen({ route }) {
+
+  // Liste ekranından gönderilen il bilgilerini al.
+  // Bütün bilgiler daha önce API'den çekilmiştir.
+
+  const { city } = route.params;
+
+
+  // ========================================
+  // NÜFUS YOĞUNLUĞU HESAPLAMA
+  // ========================================
+
+  // Formül: Nüfus / Yüzölçümü
+  // Sonucun birimi: kişi/km²
+
+  // İlk olarak gerekli değerlerin geçerli olup
+  // olmadığını kontrol ediyoruz.
+
+  const hasValidDensity =
+    Number.isFinite(city.population) &&
+    Number.isFinite(city.area) &&
+    city.area > 0;
+
+  // Alan 0 veya geçersizse bölme işlemi yapma.
+  // Böylece Infinity veya NaN gibi sonuçları önle.
+
+  const populationDensity = hasValidDensity
+    ? city.population / city.area
+    : null;
+
+
+  // Nüfus yoğunluğunu Türkçe sayı formatına çevir.
+  // Virgülden sonra yalnızca 1 basamak göster.
+
+  const formattedDensity = populationDensity !== null
+
+    ? populationDensity.toLocaleString('tr-TR', {
+        minimumFractionDigits: 1,
+        maximumFractionDigits: 1,
+      }) + ' kişi/km²'
+
+    : 'Bilinmiyor';
+
+
+  // ========================================
+  // 4. EKRANIN GÖRÜNÜMÜ
+  // ========================================
+
+  return (
+
+    <SafeAreaView
+      style={styles.container}
+      edges={['left', 'right', 'bottom']}
+    >
+
+      {/* ScrollView sayesinde ekranın tamamı kaydırılabilir.
+          Yarın ilçe listesini eklediğimizde de kullanacağız. */}
+
+      <ScrollView
+        contentContainerStyle={styles.content}
+        showsVerticalScrollIndicator={false}
+      >
+
+        {/* ================================= */}
+        {/* ÜST İL KARTI                      */}
+        {/* ================================= */}
+
+        <View style={styles.heroCard}>
+
+          {/* Plaka numarasını iki basamaklı göster */}
+          <Text style={styles.plate}>
+            {city.id.toString().padStart(2, '0')}
+          </Text>
+
+          {/* Seçilen ilin adı */}
+          <Text style={styles.cityName}>
+            {city.name}
+          </Text>
+
+          {/* İlin bulunduğu bölge */}
+          <Text style={styles.region}>
+            {city.region.tr} Bölgesi
+          </Text>
+
+        </View>
+
+
+        {/* ================================= */}
+        {/* İSTATİSTİK KARTLARI               */}
+        {/* ================================= */}
+
+        <Text style={styles.sectionTitle}>
+          İl İstatistikleri
+        </Text>
+
+
+        {/* Birinci satır: Nüfus ve yüzölçümü */}
+
+        <View style={styles.statRow}>
+
+          <InfoCard
+            icon="👥"
+            label="Nüfus"
+            value={formatNumber(city.population)}
+          />
+
+          <InfoCard
+            icon="📐"
+            label="Yüzölçümü"
+            value={formatNumber(city.area, ' km²')}
+          />
+
+        </View>
+
+
+        {/* İkinci satır: Rakım ve nüfus yoğunluğu */}
+
+        <View style={styles.statRow}>
+
+          <InfoCard
+            icon="⛰️"
+            label="Rakım"
+            value={formatNumber(city.altitude, ' m')}
+          />
+
+          <InfoCard
+            icon="📊"
+            label="Nüfus Yoğunluğu"
+            value={formattedDensity}
+          />
+
+        </View>
+
+
+        {/* ================================= */}
+        {/* DİĞER İL BİLGİLERİ                */}
+        {/* ================================= */}
+
+        <View style={styles.infoCard}>
+
+          <Text style={styles.sectionTitle}>
+            Diğer Bilgiler
+          </Text>
+
+
+          {/* Büyükşehir bilgisi */}
+          <View style={styles.infoRow}>
+
+            <Text style={styles.infoLabel}>
+              🏙️ Büyükşehir
+            </Text>
+
+            {/* true ise yeşil, false ise kırmızı renk kullan.
+                Veri bilinmiyorsa gri renk kullan. */}
+
+            <Text
+              style={[
+                styles.statusValue,
+
+                city.isMetropolitan === true
+                  ? styles.positive
+                  : city.isMetropolitan === false
+                    ? styles.negative
+                    : styles.unknown,
+              ]}
+            >
+
+              {formatBoolean(city.isMetropolitan)}
+
+            </Text>
+
+          </View>
+
+
+          {/* İki bilgi arasındaki ayırıcı çizgi */}
+          <View style={styles.divider} />
+
+
+          {/* Denize kıyısı olup olmadığı */}
+          <View style={styles.infoRow}>
+
+            <Text style={styles.infoLabel}>
+              🌊 Denize Kıyısı
+            </Text>
+
+            <Text
+              style={[
+                styles.statusValue,
+
+                city.isCoastal === true
+                  ? styles.positive
+                  : city.isCoastal === false
+                    ? styles.negative
+                    : styles.unknown,
+              ]}
+            >
+
+              {formatBoolean(city.isCoastal)}
+
+            </Text>
+
+          </View>
+
+        </View>
+
+
+        {/* İlçe listesini yarın buraya ekleyeceğiz. */}
+
+
+        {/* Kaydetme düğmesini sonraki günlerde ekleyeceğiz. */}
+
+
+        {/* Kullanılan veri kaynağı */}
+        <Text style={styles.source}>
+          Veri kaynağı: TürkiyeAPI
+        </Text>
+
+      </ScrollView>
+
+    </SafeAreaView>
+
+  );
+
+}
+
+
+// ==========================================
+// 5. EKRANIN TASARIMI
 // ==========================================
 
 const styles = StyleSheet.create({
@@ -93,7 +325,12 @@ const styles = StyleSheet.create({
   container: {
     flex: 1,
     backgroundColor: '#F1F5F9',
+  },
+
+  // ScrollView içerisindeki boşluklar
+  content: {
     padding: 16,
+    paddingBottom: 30,
   },
 
   // Üstteki büyük il kartı
@@ -102,17 +339,17 @@ const styles = StyleSheet.create({
     borderRadius: 18,
     padding: 25,
     alignItems: 'center',
-    marginBottom: 18,
+    marginBottom: 24,
   },
 
-  // Büyük plaka numarası
+  // Plaka numarasının tasarımı
   plate: {
     fontSize: 52,
     fontWeight: 'bold',
     color: '#FFFFFF',
   },
 
-  // İl adı
+  // İl adının tasarımı
   cityName: {
     fontSize: 28,
     fontWeight: 'bold',
@@ -120,42 +357,135 @@ const styles = StyleSheet.create({
     marginTop: 8,
   },
 
-  // Bölge adı
+  // Bölge adının tasarımı
   region: {
     fontSize: 15,
     color: '#C7DAE8',
     marginTop: 6,
   },
 
-  // İl bilgilerinin bulunduğu beyaz kart
+  // Bölüm başlıklarının tasarımı
+  sectionTitle: {
+    fontSize: 20,
+    fontWeight: 'bold',
+    color: '#193B54',
+    marginBottom: 14,
+  },
+
+  // İki istatistik kartını yan yana yerleştir.
+  statRow: {
+    flexDirection: 'row',
+    gap: 12,
+    marginBottom: 12,
+  },
+
+  // Her istatistik kartının tasarımı
+  statCard: {
+
+    // İki kartın eşit genişlikte olmasını sağlar.
+    flex: 1,
+
+    backgroundColor: '#FFFFFF',
+    borderRadius: 14,
+    padding: 16,
+    minHeight: 125,
+
+    // Android gölge efekti
+    elevation: 2,
+
+    // iOS gölge efekti
+    shadowColor: '#000000',
+    shadowOffset: {
+      width: 0,
+      height: 2,
+    },
+    shadowOpacity: 0.08,
+    shadowRadius: 4,
+  },
+
+  // İstatistik kartının simgesi
+  statIcon: {
+    fontSize: 26,
+    marginBottom: 10,
+  },
+
+  // İstatistik kartının başlığı
+  statLabel: {
+    fontSize: 13,
+    color: '#64748B',
+    marginBottom: 7,
+  },
+
+  // İstatistik kartının sayısal değeri
+  statValue: {
+    fontSize: 18,
+    fontWeight: 'bold',
+    color: '#193B54',
+  },
+
+  // Diğer bilgilerin bulunduğu kart
   infoCard: {
     backgroundColor: '#FFFFFF',
-    padding: 20,
-    borderRadius: 12,
+    borderRadius: 14,
+    padding: 18,
+    marginTop: 10,
     elevation: 2,
   },
 
-  // Bilgiler bölümünün başlığı
-  sectionTitle: {
-    fontSize: 21,
-    fontWeight: 'bold',
-    color: '#193B54',
-    marginBottom: 20,
+  // Bilgi adı ve değerini yan yana yerleştir.
+  infoRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    paddingVertical: 12,
   },
 
   // Bilginin başlığı
-  label: {
-    fontSize: 14,
-    color: '#64748B',
-    marginBottom: 5,
+  infoLabel: {
+    fontSize: 15,
+    color: '#475569',
   },
 
-  // Bilginin değeri
-  value: {
-    fontSize: 19,
-    fontWeight: '600',
-    color: '#193B54',
-    marginBottom: 18,
+  // Evet / Hayır yazısının ortak tasarımı
+  statusValue: {
+    fontSize: 15,
+    fontWeight: 'bold',
+    paddingHorizontal: 13,
+    paddingVertical: 6,
+    borderRadius: 8,
+    overflow: 'hidden',
+  },
+
+  // true değerleri için yeşil tasarım
+  positive: {
+    color: '#15803D',
+    backgroundColor: '#DCFCE7',
+  },
+
+  // false değerleri için kırmızı tasarım
+  negative: {
+    color: '#B91C1C',
+    backgroundColor: '#FEE2E2',
+  },
+
+  // Eksik değerler için gri tasarım
+  unknown: {
+    color: '#64748B',
+    backgroundColor: '#E2E8F0',
+  },
+
+  // Bilgiler arasındaki ayırıcı çizgi
+  divider: {
+    height: 1,
+    backgroundColor: '#E2E8F0',
+  },
+
+  // Veri kaynağını belirten yazı
+  source: {
+    fontSize: 12,
+    color: '#94A3B8',
+    textAlign: 'center',
+    marginTop: 25,
   },
 
 });
