@@ -96,6 +96,42 @@ export default function DetailScreen({ route }) {
 
   const { city } = route.params;
 
+  // ==========================================
+  // İLÇELERİ NÜFUSA GÖRE SIRALAMA
+  // ==========================================
+
+  // API'den gelen districts alanını kontrol ediyoruz.
+  // Eğer ilçe bilgileri bir dizi değilse boş dizi kullan.
+  // Böylece veri eksik olduğunda uygulama çökmez.
+
+  const districts = Array.isArray(city.districts)
+    ? city.districts
+    : [];
+
+
+  // Spread operatörü (...) ile dizinin kopyasını oluştur.
+  // Çünkü sort() fonksiyonu orijinal diziyi değiştirir.
+
+  // İlçeleri nüfusa göre büyükten küçüğe sırala.
+  // Nüfusu bilinmeyen ilçeleri listenin sonuna yerleştir.
+
+  const sortedDistricts = [...districts].sort((a, b) => {
+
+    // Birinci ilçenin nüfusu
+    const populationA = Number.isFinite(a.population)
+      ? a.population
+      : -1;
+
+    // İkinci ilçenin nüfusu
+    const populationB = Number.isFinite(b.population)
+      ? b.population
+      : -1;
+
+    // Büyük nüfusa sahip ilçeyi önce göster.
+    return populationB - populationA;
+
+  });
+
 
   // ========================================
   // NÜFUS YOĞUNLUĞU HESAPLAMA
@@ -295,7 +331,96 @@ export default function DetailScreen({ route }) {
         </View>
 
 
-        {/* İlçe listesini yarın buraya ekleyeceğiz. */}
+        
+        {/* ====================================== */}
+        {/* İLÇE LİSTESİ                           */}
+        {/* ====================================== */}
+
+        <View style={styles.districtSection}>
+
+          {/* İlçeler başlığı ve toplam ilçe sayısı */}
+          <View style={styles.districtHeader}>
+
+            <Text style={styles.districtTitle}>
+              İlçeler
+            </Text>
+
+            {/* Dizinin length özelliği ile ilçe sayısını al */}
+            <Text style={styles.districtCount}>
+              {sortedDistricts.length} ilçe
+            </Text>
+
+          </View>
+
+
+          {/* Listenin sıralama yönünü kullanıcıya göster */}
+          <Text style={styles.districtSubtitle}>
+            Nüfusa göre büyükten küçüğe ↓
+          </Text>
+
+
+          {/* API'den hiç ilçe bilgisi gelmediyse mesaj göster */}
+          {sortedDistricts.length === 0 && (
+
+            <Text style={styles.emptyDistricts}>
+              İlçe bilgisi bulunamadı.
+            </Text>
+
+          )}
+
+
+          {/* ==================================== */}
+          {/* İLÇE KARTLARININ OLUŞTURULMASI        */}
+          {/* ==================================== */}
+
+          {/* map() fonksiyonu her ilçe için bir kart oluşturur.
+              district: Bir ilçenin bilgilerini içerir.
+              index: İlçenin dizideki sıra numarasıdır. */}
+
+          {sortedDistricts.map((district, index) => (
+
+            <View
+              key={district.id}
+              style={styles.districtCard}
+            >
+
+              {/* İlçenin sıra numarası */}
+              <View style={styles.rankBox}>
+
+                <Text style={styles.rankText}>
+
+                  {/* index 0'dan başladığı için 1 ekliyoruz */}
+                  {index + 1}
+
+                </Text>
+
+              </View>
+
+
+              {/* İlçenin bilgilerinin bulunduğu alan */}
+              <View style={styles.districtInfo}>
+
+                {/* İlçe adı */}
+                <Text style={styles.districtName}>
+                  {district.name}
+                </Text>
+
+                {/* İlçe nüfusu */}
+                {/* Dün oluşturduğumuz formatNumber fonksiyonunu
+                    tekrar kullanarak Türkçe sayı formatı elde et. */}
+
+                <Text style={styles.districtPopulation}>
+                  Nüfus: {formatNumber(district.population)}
+                </Text>
+
+              </View>
+
+            </View>
+
+          ))}
+
+        </View>
+
 
 
         {/* Kaydetme düğmesini sonraki günlerde ekleyeceğiz. */}
@@ -487,5 +612,117 @@ const styles = StyleSheet.create({
     textAlign: 'center',
     marginTop: 25,
   },
+
+
+  // ==========================================
+  // İLÇE LİSTESİNİN TASARIMI
+  // ==========================================
+
+  // İlçe listesinin ana kapsayıcısı
+  districtSection: {
+    marginTop: 25,
+  },
+
+  // İlçeler başlığını ve ilçe sayısını
+  // yan yana yerleştiren alan
+  districtHeader: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'center',
+    marginBottom: 8,
+  },
+
+  // İlçeler başlığının tasarımı
+  districtTitle: {
+    fontSize: 22,
+    fontWeight: 'bold',
+    color: '#193B54',
+  },
+
+  // Toplam ilçe sayısının tasarımı
+  districtCount: {
+    fontSize: 13,
+    fontWeight: '600',
+    color: '#193B54',
+    backgroundColor: '#E2EDF4',
+    paddingHorizontal: 12,
+    paddingVertical: 6,
+    borderRadius: 8,
+  },
+
+  // Sıralama yönünü belirten açıklama
+  districtSubtitle: {
+    fontSize: 13,
+    color: '#64748B',
+    marginBottom: 15,
+  },
+
+  // Her ilçenin kart tasarımı
+  districtCard: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    backgroundColor: '#FFFFFF',
+    borderRadius: 12,
+    padding: 14,
+    marginBottom: 10,
+
+    // Android için gölge
+    elevation: 2,
+
+    // iOS için gölge
+    shadowColor: '#000000',
+    shadowOffset: {
+      width: 0,
+      height: 2,
+    },
+    shadowOpacity: 0.08,
+    shadowRadius: 4,
+  },
+
+  // İlçenin sıra numarasının bulunduğu kutu
+  rankBox: {
+    width: 42,
+    height: 42,
+    borderRadius: 10,
+    backgroundColor: '#E2EDF4',
+    justifyContent: 'center',
+    alignItems: 'center',
+    marginRight: 14,
+  },
+
+  // Sıra numarasının yazı tasarımı
+  rankText: {
+    fontSize: 17,
+    fontWeight: 'bold',
+    color: '#193B54',
+  },
+
+  // İlçe bilgilerinin bulunduğu alan
+  districtInfo: {
+    flex: 1,
+  },
+
+  // İlçe adının tasarımı
+  districtName: {
+    fontSize: 17,
+    fontWeight: 'bold',
+    color: '#193B54',
+    marginBottom: 5,
+  },
+
+  // İlçe nüfusunun tasarımı
+  districtPopulation: {
+    fontSize: 14,
+    color: '#64748B',
+  },
+
+  // İlçe bilgisi bulunamadığında gösterilecek mesaj
+  emptyDistricts: {
+    fontSize: 15,
+    color: '#64748B',
+    textAlign: 'center',
+    paddingVertical: 25,
+  },
+
 
 });
