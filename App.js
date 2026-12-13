@@ -27,6 +27,9 @@ import ListScreen from './screens/ListScreen';
 import DetailScreen from './screens/DetailScreen';
 import SavedScreen from './screens/SavedScreen';
 
+// Kalıcı kayıt sistemini uygulamaya bağlamak için
+import { SavedProvider } from './context/SavedContext';
+
 
 // Stack Navigator nesnesini oluştur.
 const Stack = createNativeStackNavigator();
@@ -98,7 +101,7 @@ function MainTabs() {
           tabBarIcon: ({ color, size }) => (
 
             <Text style={{ color, fontSize: size }}>
-              ☷
+              ☰
             </Text>
 
           ),
@@ -155,8 +158,10 @@ export default function App() {
 
     <SafeAreaProvider>
 
-      {/* Bütün navigator bileşenlerini kapsar. */}
-      <NavigationContainer>
+      {/* Bütün ekranların ortak kayıtlara erişmesini sağlar. */}
+      <SavedProvider>
+
+        <NavigationContainer>
 
         <Stack.Navigator
 
@@ -179,7 +184,7 @@ export default function App() {
 
           }}
 
-        >
+          >
 
           {/* Liste ve Kaydedilenler sekmelerini içeren ekran */}
           <Stack.Screen
@@ -214,9 +219,11 @@ export default function App() {
 
         </Stack.Navigator>
 
-      </NavigationContainer>
+          </NavigationContainer>
 
-    </SafeAreaProvider>
+        </SavedProvider>
+
+      </SafeAreaProvider>
 
   );
 

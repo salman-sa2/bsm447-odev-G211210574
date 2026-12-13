@@ -4,10 +4,13 @@ import {
   Text,
   ScrollView,
   StyleSheet,
+  TouchableOpacity, // Kaydetme düğmesi için
 } from 'react-native';
 
 import { SafeAreaView } from 'react-native-safe-area-context';
 
+// Ortak kayıt sistemine erişmek için
+import { useSavedCities } from '../context/SavedContext';
 
 // ==========================================
 // 1. YARDIMCI FONKSİYONLAR
@@ -95,6 +98,25 @@ export default function DetailScreen({ route }) {
   // Bütün bilgiler daha önce API'den çekilmiştir.
 
   const { city } = route.params;
+
+  // ==========================================
+  // KAYIT SİSTEMİ
+  // ==========================================
+
+  // Context içerisindeki kayıt kontrolü ve
+  // kaydetme fonksiyonlarını alıyoruz.
+  const {
+    isSaved,
+    toggleCity,
+    loadingSaved,
+    ready,
+    saving,
+  } = useSavedCities();
+
+
+  // Seçilen ilin kayıtlı olup olmadığını kontrol et.
+  // İl kayıtlıysa true, değilse false olur.
+  const saved = isSaved(city.id);
 
   // ==========================================
   // İLÇELERİ NÜFUSA GÖRE SIRALAMA
@@ -212,30 +234,82 @@ export default function DetailScreen({ route }) {
         </View>
 
 
-        {/* ================================= */}
-        {/* İSTATİSTİK KARTLARI               */}
-        {/* ================================= */}
+          {/* ====================================== */}
+          {/* İL KAYDETME DÜĞMESİ                   */}
+          {/* ====================================== */}
 
-        <Text style={styles.sectionTitle}>
-          İl İstatistikleri
-        </Text>
+          <TouchableOpacity
+
+            // İl kayıtlıysa yeşil tasarım kullan.
+            // Kayıtlı değilse normal mavi tasarım kullan.
+            style={[
+              styles.saveButton,
+              saved && styles.savedButton,
+              (!ready || saving) && styles.disabledButton,
+            ]}
+
+            // Düğmeye basılınca seçilen ili kaydet veya sil.
+            onPress={() => toggleCity(city)}
+
+            // Bir işlem devam ediyorsa düğmeyi pasif yap.
+            disabled={!ready || saving}
+
+            activeOpacity={0.7}
+
+          >
+
+            <Text style={styles.saveButtonIcon}>
+
+              {/* Kayıtlıysa dolu, değilse boş yıldız göster. */}
+              {saved ? '★' : '☆'}
+
+            </Text>
 
 
-        {/* Birinci satır: Nüfus ve yüzölçümü */}
+            <Text style={styles.saveButtonText}>
 
-        <View style={styles.statRow}>
+              {/* Kayıt durumuna göre düğmenin yazısını değiştir. */}
 
-          <InfoCard
-            icon="👥"
-            label="Nüfus"
-            value={formatNumber(city.population)}
-          />
+              {loadingSaved
+                ? 'Kayıtlar yükleniyor...'
+                : !ready
+                  ? 'Kayıtlar okunamadı'
+                  : saving
+                    ? 'İşleniyor...'
+                    : saved
+                      ? 'Kaydedilenlerden çıkar'
+                      : 'Kaydet'}
 
-          <InfoCard
-            icon="📐"
-            label="Yüzölçümü"
-            value={formatNumber(city.area, ' km²')}
-          />
+            </Text>
+
+          </TouchableOpacity>
+
+
+
+          {/* ================================= */}
+          {/* İSTATİSTİK KARTLARI               */}
+          {/* ================================= */}
+
+          <Text style={styles.sectionTitle}>
+            İl İstatistikleri
+          </Text>
+
+
+          {/* Birinci satır: Nüfus ve yüzölçümü */}
+
+          <View style={styles.statRow}>
+
+            <InfoCard
+              icon="👥"
+              label="Nüfus"
+              value={formatNumber(city.population)}
+            />
+
+            <InfoCard
+              icon="📐"
+              label="Yüzölçümü"
+              value={formatNumber(city.area, ' km²')}
+            />
 
         </View>
 
@@ -722,6 +796,46 @@ const styles = StyleSheet.create({
     color: '#64748B',
     textAlign: 'center',
     paddingVertical: 25,
+  },
+
+  // ==========================================
+  // KAYDETME DÜĞMESİNİN TASARIMI
+  // ==========================================
+
+  // Normal kaydetme düğmesi
+  saveButton: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    backgroundColor: '#193B54',
+    borderRadius: 12,
+    paddingVertical: 15,
+    paddingHorizontal: 10,
+    marginBottom: 24,
+  },
+
+  // İl kayıtlı olduğunda kullanılacak yeşil renk
+  savedButton: {
+    backgroundColor: '#15803D',
+  },
+
+  // İşlem devam ederken düğmenin görünümü
+  disabledButton: {
+    opacity: 0.5,
+  },
+
+  // Kaydetme düğmesinin yıldız simgesi
+  saveButtonIcon: {
+    color: '#FFFFFF',
+    fontSize: 24,
+    marginRight: 10,
+  },
+
+  // Kaydetme düğmesinin yazısı
+  saveButtonText: {
+    color: '#FFFFFF',
+    fontSize: 16,
+    fontWeight: 'bold',
   },
 
 
