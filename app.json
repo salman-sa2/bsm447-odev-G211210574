@@ -1,24 +1,25 @@
 {
   "expo": {
-    "name": "bsm447-odev-G211210574",
+    "name": "İç Anadolu Rehberi",
     "slug": "bsm447-odev-G211210574",
     "version": "1.0.0",
+    "icon": "./assets/ic-anadolu-icon.png",
     "orientation": "portrait",
-    "icon": "./assets/icon.png",
     "userInterfaceStyle": "light",
     "ios": {
       "supportsTablet": true
     },
+    
     "android": {
       "adaptiveIcon": {
-        "backgroundColor": "#E6F4FE",
-        "foregroundImage": "./assets/android-icon-foreground.png",
-        "backgroundImage": "./assets/android-icon-background.png",
-        "monochromeImage": "./assets/android-icon-monochrome.png"
-      }
+        "foregroundImage": "./assets/ic-anadolu-adaptive.png",
+        "backgroundColor": "#193B54"
+      },
+      "package": "com.salman.icanadolurehberi"
     },
-    "web": {
-      "favicon": "./assets/favicon.png"
+
+   "web": {
+      "favicon": "./assets/ic-anadolu-icon.png"
     }
   }
 }

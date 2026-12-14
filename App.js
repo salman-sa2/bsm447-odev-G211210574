@@ -1,11 +1,6 @@
 
 import { Text } from 'react-native';
 
-
-// ==========================================
-// NAVİGASYON KÜTÜPHANELERİ
-// ==========================================
-
 // Bütün navigasyon sistemini kapsayan ana bileşen
 import { NavigationContainer } from '@react-navigation/native';
 
@@ -18,17 +13,17 @@ import { createBottomTabNavigator } from '@react-navigation/bottom-tabs';
 // Telefonun güvenli ekran alanını yönetmek için
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 
-
-// ==========================================
 // EKRAN DOSYALARINI IMPORT ET
-// ==========================================
-
 import ListScreen from './screens/ListScreen';
 import DetailScreen from './screens/DetailScreen';
 import SavedScreen from './screens/SavedScreen';
 
-// Kalıcı kayıt sistemini uygulamaya bağlamak için
-import { SavedProvider } from './context/SavedContext';
+// SavedProvider: Ortak kayıt sistemini sağlar.
+// useSavedCities: Kayıt bilgilerine erişmemizi sağlar.
+import {
+  SavedProvider,
+  useSavedCities,
+} from './context/SavedContext';
 
 
 // Stack Navigator nesnesini oluştur.
@@ -46,6 +41,17 @@ const Tab = createBottomTabNavigator();
 // İller ve Kaydedilenler olmak üzere iki sekmemiz var.
 
 function MainTabs() {
+
+  // ==========================================
+  // SEKME ROZETİ İÇİN KAYIT SAYISI
+  // ==========================================
+
+  // Context içerisindeki kaydedilen illeri al.
+  const { savedCities } = useSavedCities();
+
+  // Dizinin length özelliği ile toplam kayıt sayısını al.
+  // İl eklenince veya silinince bu değer otomatik güncellenir.
+  const savedCount = savedCities.length;
 
   return (
 
@@ -114,15 +120,18 @@ function MainTabs() {
       {/* İKİNCİ SEKME: Kaydedilenler */}
       <Tab.Screen
 
+        // Navigasyon içerisindeki ekran adı
         name="Saved"
 
+        // Bu sekmede açılacak ekran
         component={SavedScreen}
 
         options={{
 
+          // Kullanıcıya gösterilecek sekme adı
           tabBarLabel: 'Kaydedilenler',
 
-          // Favori sekmesinin simgesi
+          // Sekmenin yıldız simgesi
           tabBarIcon: ({ color, size, focused }) => (
 
             <Text style={{ color, fontSize: size }}>
@@ -131,8 +140,23 @@ function MainTabs() {
 
           ),
 
-          // Ek kuralımız olan tabBarBadge
-          // özelliğini kayıt sistemiyle birlikte ekleyeceğiz.
+          // ======================================
+          // EK KURAL 10: SEKME ROZETİ
+          // ======================================
+
+          // Kayıt sayısı 0'dan büyükse rozeti göster.
+          // Hiç kayıt yoksa undefined ile rozeti gizle.
+          tabBarBadge: savedCount > 0
+            ? savedCount
+            : undefined,
+
+          // Rozetin görünümünü belirle.
+          tabBarBadgeStyle: {
+            backgroundColor: '#DC2626',
+            color: '#FFFFFF',
+            fontSize: 11,
+            fontWeight: 'bold',
+          },
 
         }}
 
