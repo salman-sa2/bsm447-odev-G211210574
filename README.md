@@ -45,7 +45,7 @@ https://api.turkiyeapi.dev/v1/provinces
 
 | Liste | Detay | Kaydedilenler |
 | :---: | :---: | :---: |
-| <img src="screenshots/liste.png" width="240"> | <img src="screenshots/detay.png" width="240"> | <img src="screenshots/kaydedilenler.png" width="240"> |
+| <img src="screenshots/liste.jpeg" width="240"> | <img src="screenshots/detay.jpeg" width="240"> | <img src="screenshots/kaydedilenler.jpeg" width="240"> |
 
 ## APK Bağlantısı
 
