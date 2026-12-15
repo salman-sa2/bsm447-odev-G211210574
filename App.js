@@ -249,24 +249,6 @@ function CustomDrawerContent(props) {
       {/* Menü seçeneklerinin altındaki çizgi */}
       <View style={styles.drawerDivider} />
 
-
-      {/* Proje bilgileri */}
-      <View style={styles.drawerFooter}>
-
-        <Text style={styles.footerText}>
-          BSM447 Mobil Uygulama Geliştirme
-        </Text>
-
-        <Text style={styles.footerText}>
-          G211210574
-        </Text>
-
-        <Text style={styles.footerText}>
-          Sürüm 1.0.0
-        </Text>
-
-      </View>
-
     </DrawerContentScrollView>
 
   );
@@ -472,19 +454,6 @@ const styles = StyleSheet.create({
     height: 1,
     backgroundColor: '#E2E8F0',
     margin: 15,
-  },
-
-  // Proje bilgileri alanı
-  drawerFooter: {
-    paddingHorizontal: 20,
-    paddingVertical: 10,
-  },
-
-  // Proje bilgilerinin yazı tasarımı
-  footerText: {
-    fontSize: 12,
-    color: '#64748B',
-    marginBottom: 8,
   },
 
 });

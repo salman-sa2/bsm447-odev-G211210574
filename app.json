@@ -9,7 +9,6 @@
     "ios": {
       "supportsTablet": true
     },
-    
     "android": {
       "adaptiveIcon": {
         "foregroundImage": "./assets/ic-anadolu-adaptive.png",
@@ -17,9 +16,13 @@
       },
       "package": "com.salman.icanadolurehberi"
     },
-
-   "web": {
+    "web": {
       "favicon": "./assets/ic-anadolu-icon.png"
+    },
+    "extra": {
+      "eas": {
+        "projectId": "a31710dc-ec41-4d37-8e66-1a911f95208e"
+      }
     }
   }
 }
