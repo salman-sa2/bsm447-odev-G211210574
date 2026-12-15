@@ -1,85 +1,89 @@
 
-import { Text } from 'react-native';
+import { Text, View, StyleSheet } from 'react-native';
 
-// Bütün navigasyon sistemini kapsayan ana bileşen
+// ==========================================
+// NAVİGASYON KÜTÜPHANELERİ
+// ==========================================
+
 import { NavigationContainer } from '@react-navigation/native';
 
-// Ekranlar arasında ileri ve geri geçiş için
 import { createNativeStackNavigator } from '@react-navigation/native-stack';
 
-// Alt sekmeleri oluşturmak için
 import { createBottomTabNavigator } from '@react-navigation/bottom-tabs';
 
-// Telefonun güvenli ekran alanını yönetmek için
+// Drawer menüsü için gerekli bileşenler
+import {
+  createDrawerNavigator,
+  DrawerContentScrollView,
+  DrawerItem,
+} from '@react-navigation/drawer';
+
+// Parmağımızla menüyü açıp kapatabilmek için
+import { GestureHandlerRootView } from 'react-native-gesture-handler';
+
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 
-// EKRAN DOSYALARINI IMPORT ET
+
+// ==========================================
+// EKRAN DOSYALARI
+// ==========================================
+
 import ListScreen from './screens/ListScreen';
 import DetailScreen from './screens/DetailScreen';
 import SavedScreen from './screens/SavedScreen';
 
-// SavedProvider: Ortak kayıt sistemini sağlar.
-// useSavedCities: Kayıt bilgilerine erişmemizi sağlar.
+
+// Ortak kayıt sistemimiz
 import {
   SavedProvider,
   useSavedCities,
 } from './context/SavedContext';
 
 
-// Stack Navigator nesnesini oluştur.
+// ==========================================
+// NAVIGATOR NESNELERİ
+// ==========================================
+
 const Stack = createNativeStackNavigator();
 
-// Bottom Tab Navigator nesnesini oluştur.
 const Tab = createBottomTabNavigator();
+
+// Yeni Drawer Navigator nesnesi
+const Drawer = createDrawerNavigator();
 
 
 // ==========================================
 // 1. BOTTOM TAB NAVIGATOR
 // ==========================================
 
-// Bu fonksiyon uygulamanın alt sekmelerini oluşturur.
-// İller ve Kaydedilenler olmak üzere iki sekmemiz var.
-
 function MainTabs() {
 
-  // ==========================================
-  // SEKME ROZETİ İÇİN KAYIT SAYISI
-  // ==========================================
-
-  // Context içerisindeki kaydedilen illeri al.
+  // Context içerisindeki kayıtlı illeri al.
   const { savedCities } = useSavedCities();
 
-  // Dizinin length özelliği ile toplam kayıt sayısını al.
-  // İl eklenince veya silinince bu değer otomatik güncellenir.
+  // Ek kuralımız için toplam kayıt sayısını hesapla.
   const savedCount = savedCities.length;
 
   return (
 
     <Tab.Navigator
 
-      // Uygulama açıldığında ilk olarak liste ekranı açılsın.
       initialRouteName="List"
 
-      // Bütün alt sekmeler için ortak ayarlar
       screenOptions={{
 
-        // Kendi başlık tasarımımız olduğu için
-        // varsayılan navigasyon başlığını gizle.
+        // Ekranlarda kendi başlıklarımız bulunuyor.
         headerShown: false,
 
-        // Seçili sekmenin rengi
         tabBarActiveTintColor: '#193B54',
 
-        // Seçili olmayan sekmenin rengi
         tabBarInactiveTintColor: '#94A3B8',
 
-        // Alt sekme yazılarının tasarımı
         tabBarLabelStyle: {
           fontSize: 12,
           fontWeight: '600',
         },
 
-        // Alt sekme çubuğunun tasarımı
         tabBarStyle: {
           backgroundColor: '#FFFFFF',
           borderTopColor: '#E2E8F0',
@@ -89,25 +93,21 @@ function MainTabs() {
 
     >
 
-      {/* BİRİNCİ SEKME: İller */}
+      {/* İller sekmesi */}
       <Tab.Screen
 
-        // Navigasyon içerisinde kullanılan ekran adı
         name="List"
 
-        // Bu sekmede açılacak ekran dosyası
         component={ListScreen}
 
         options={{
 
-          // Kullanıcının göreceği sekme adı
           tabBarLabel: 'İller',
 
-          // Sekmenin simgesi
           tabBarIcon: ({ color, size }) => (
 
             <Text style={{ color, fontSize: size }}>
-              ☰
+              ☷
             </Text>
 
           ),
@@ -117,21 +117,17 @@ function MainTabs() {
       />
 
 
-      {/* İKİNCİ SEKME: Kaydedilenler */}
+      {/* Kaydedilenler sekmesi */}
       <Tab.Screen
 
-        // Navigasyon içerisindeki ekran adı
         name="Saved"
 
-        // Bu sekmede açılacak ekran
         component={SavedScreen}
 
         options={{
 
-          // Kullanıcıya gösterilecek sekme adı
           tabBarLabel: 'Kaydedilenler',
 
-          // Sekmenin yıldız simgesi
           tabBarIcon: ({ color, size, focused }) => (
 
             <Text style={{ color, fontSize: size }}>
@@ -140,17 +136,12 @@ function MainTabs() {
 
           ),
 
-          // ======================================
-          // EK KURAL 10: SEKME ROZETİ
-          // ======================================
-
-          // Kayıt sayısı 0'dan büyükse rozeti göster.
-          // Hiç kayıt yoksa undefined ile rozeti gizle.
+          // EK KURAL 10: Sekme rozeti
+          // Kayıt sayısı değişince rozet güncellenir.
           tabBarBadge: savedCount > 0
             ? savedCount
             : undefined,
 
-          // Rozetin görünümünü belirle.
           tabBarBadgeStyle: {
             backgroundColor: '#DC2626',
             color: '#FFFFFF',
@@ -170,78 +161,250 @@ function MainTabs() {
 
 
 // ==========================================
-// 2. STACK NAVIGATOR
+// 2. DRAWER MENÜSÜNÜN İÇERİĞİ
 // ==========================================
 
-// Uygulamanın ana navigasyon sistemi.
-// MainTabs ve Detail ekranını yönetir.
+// Sol taraftan açılan menünün görünümünü
+// ve menüdeki seçenekleri oluşturuyoruz.
+
+function CustomDrawerContent(props) {
+
+  // Ortak kayıt sayısına burada da erişebiliriz.
+  const { savedCities } = useSavedCities();
+
+  // Seçilen alt sekmeye geçiş yapan fonksiyon.
+  const openTab = (screenName) => {
+
+    // Drawer içindeki HomeTabs ekranına git.
+    // screen parametresi ile hangi alt sekmenin
+    // açılacağını belirliyoruz.
+
+    props.navigation.navigate('HomeTabs', {
+      screen: screenName,
+    });
+
+    // Sekmeye geçtikten sonra yan menüyü kapat.
+    props.navigation.closeDrawer();
+
+  };
+
+
+  return (
+
+    <DrawerContentScrollView {...props}>
+
+      {/* Drawer menüsünün üst başlığı */}
+      <View style={styles.drawerHeader}>
+
+        <Text style={styles.drawerLogo}>
+          📍
+        </Text>
+
+        <Text style={styles.drawerTitle}>
+          İç Anadolu Rehberi
+        </Text>
+
+        <Text style={styles.drawerSubtitle}>
+          Türkiye'nin merkezini keşfet
+        </Text>
+
+      </View>
+
+
+      {/* İller menü seçeneği */}
+      <DrawerItem
+
+        label="İller"
+
+        labelStyle={styles.drawerLabel}
+
+        icon={() => (
+          <Text style={styles.drawerIcon}>☷</Text>
+        )}
+
+        // İller alt sekmesini aç.
+        onPress={() => openTab('List')}
+
+      />
+
+
+      {/* Kaydedilenler menü seçeneği */}
+      <DrawerItem
+
+        // Menüde de güncel kayıt sayısını göster.
+        label={`Kaydedilenler (${savedCities.length})`}
+
+        labelStyle={styles.drawerLabel}
+
+        icon={() => (
+          <Text style={styles.drawerIcon}>★</Text>
+        )}
+
+        // Kaydedilenler alt sekmesini aç.
+        onPress={() => openTab('Saved')}
+
+      />
+
+
+      {/* Menü seçeneklerinin altındaki çizgi */}
+      <View style={styles.drawerDivider} />
+
+
+      {/* Proje bilgileri */}
+      <View style={styles.drawerFooter}>
+
+        <Text style={styles.footerText}>
+          BSM447 Mobil Uygulama Geliştirme
+        </Text>
+
+        <Text style={styles.footerText}>
+          G211210574
+        </Text>
+
+        <Text style={styles.footerText}>
+          Sürüm 1.0.0
+        </Text>
+
+      </View>
+
+    </DrawerContentScrollView>
+
+  );
+
+}
+
+
+// ==========================================
+// 3. DRAWER NAVIGATOR
+// ==========================================
+
+// Drawer Navigator, Bottom Tab Navigator'u kapsar.
+// Böylece yan menü açıldığında alt sekmeler korunur.
+
+function MainDrawer() {
+
+  return (
+
+    <Drawer.Navigator
+
+      // Kendi hazırladığımız menüyü kullan.
+      drawerContent={(props) => (
+        <CustomDrawerContent {...props} />
+      )}
+
+      screenOptions={{
+
+        // Kendi ekran başlıklarımızı kullanacağız.
+        headerShown: false,
+
+        // Menü ekranın sol tarafından açılır.
+        drawerPosition: 'left',
+
+        // Menü mevcut ekranın üzerine açılır.
+        drawerType: 'front',
+
+        // Parmağımızla kaydırarak menüyü açabiliriz.
+        swipeEnabled: true,
+
+        // Drawer menüsünün tasarımı
+        drawerStyle: {
+          backgroundColor: '#FFFFFF',
+          width: 280,
+        },
+
+        // Menü açıldığında arka planı karart.
+        overlayColor: 'rgba(0, 0, 0, 0.45)',
+
+      }}
+
+    >
+
+      {/* Mevcut alt sekmelerimiz Drawer içerisinde */}
+      <Drawer.Screen
+
+        name="HomeTabs"
+
+        component={MainTabs}
+
+      />
+
+    </Drawer.Navigator>
+
+  );
+
+}
+
+
+// ==========================================
+// 4. STACK NAVIGATOR
+// ==========================================
 
 export default function App() {
 
   return (
 
-    <SafeAreaProvider>
+    // Drawer için dokunma ve kaydırma
+    // hareketlerini etkinleştir.
+    <GestureHandlerRootView style={{ flex: 1 }}>
 
-      {/* Bütün ekranların ortak kayıtlara erişmesini sağlar. */}
-      <SavedProvider>
+      <SafeAreaProvider>
 
-        <NavigationContainer>
+        {/* Ortak kalıcı kayıt sistemimiz */}
+        <SavedProvider>
 
-        <Stack.Navigator
+          <NavigationContainer>
 
-          // İlk açılacak ekran alt sekmeler olsun.
-          initialRouteName="Main"
+            <Stack.Navigator
 
-          // Bütün Stack ekranlarının ortak başlık tasarımı
-          screenOptions={{
+              initialRouteName="Main"
 
-            headerStyle: {
-              backgroundColor: '#193B54',
-            },
+              screenOptions={{
 
-            // Başlık ve geri düğmesinin rengi
-            headerTintColor: '#FFFFFF',
+                headerStyle: {
+                  backgroundColor: '#193B54',
+                },
 
-            headerTitleStyle: {
-              fontWeight: 'bold',
-            },
+                headerTintColor: '#FFFFFF',
 
-          }}
+                headerTitleStyle: {
+                  fontWeight: 'bold',
+                },
 
-          >
+              }}
 
-          {/* Liste ve Kaydedilenler sekmelerini içeren ekran */}
-          <Stack.Screen
+            >
 
-            name="Main"
+              {/* Ana ekran artık Drawer Navigator'u açar. */}
+              <Stack.Screen
 
-            component={MainTabs}
+                name="Main"
 
-            // Çift başlık oluşmasını engelle.
-            options={{
-              headerShown: false,
-            }}
+                component={MainDrawer}
 
-          />
+                options={{
+                  headerShown: false,
+                }}
+
+              />
 
 
-          {/* İl detay ekranı */}
-          <Stack.Screen
+              {/* İl detay ekranı */}
+              <Stack.Screen
 
-            name="Detail"
+                name="Detail"
 
-            component={DetailScreen}
+                component={DetailScreen}
 
-            // Seçilen ilin adını ekran başlığında göster.
-            options={({ route }) => ({
+                // Seçilen ilin adını başlıkta göster.
+                options={({ route }) => ({
 
-              title: route.params.city.name,
+                  title: route.params.city.name,
 
-            })}
+                })}
 
-          />
+              />
 
-        </Stack.Navigator>
+            </Stack.Navigator>
 
           </NavigationContainer>
 
@@ -249,6 +412,79 @@ export default function App() {
 
       </SafeAreaProvider>
 
+    </GestureHandlerRootView>
+
   );
 
 }
+
+
+// ==========================================
+// 5. DRAWER MENÜ TASARIMI
+// ==========================================
+
+const styles = StyleSheet.create({
+
+  // Menü üst başlığı
+  drawerHeader: {
+    backgroundColor: '#193B54',
+    padding: 20,
+    marginBottom: 15,
+    borderRadius: 12,
+    marginHorizontal: 10,
+  },
+
+  // Menüdeki konum simgesi
+  drawerLogo: {
+    fontSize: 36,
+    marginBottom: 12,
+  },
+
+  // Uygulama adı
+  drawerTitle: {
+    fontSize: 20,
+    fontWeight: 'bold',
+    color: '#FFFFFF',
+  },
+
+  // Uygulama açıklaması
+  drawerSubtitle: {
+    fontSize: 12,
+    color: '#C7DAE8',
+    marginTop: 8,
+  },
+
+  // Menü seçeneklerinin simgeleri
+  drawerIcon: {
+    fontSize: 24,
+    color: '#193B54',
+  },
+
+  // Menü seçeneklerinin yazıları
+  drawerLabel: {
+    fontSize: 15,
+    fontWeight: '600',
+    color: '#193B54',
+  },
+
+  // Ayırıcı çizgi
+  drawerDivider: {
+    height: 1,
+    backgroundColor: '#E2E8F0',
+    margin: 15,
+  },
+
+  // Proje bilgileri alanı
+  drawerFooter: {
+    paddingHorizontal: 20,
+    paddingVertical: 10,
+  },
+
+  // Proje bilgilerinin yazı tasarımı
+  footerText: {
+    fontSize: 12,
+    color: '#64748B',
+    marginBottom: 8,
+  },
+
+});

@@ -14,6 +14,9 @@ import {
 // Telefonun güvenli ekran alanını kullanmak için
 import { SafeAreaView } from 'react-native-safe-area-context';
 
+// Drawer menüsünü açmak ve kapatmak için
+import { DrawerActions } from '@react-navigation/native';
+
 // Türkiye'deki illerin bilgilerini alacağımız API adresi
 const API_URL = 'https://api.turkiyeapi.dev/v1/provinces';
 
@@ -199,13 +202,42 @@ const renderCity = ({ item }) => {
       {/* Uygulamanın üst başlık bölümü */}
       <View style={styles.header}>
 
-        <Text style={styles.title}>
-          İç Anadolu Rehberi
-        </Text>
+        {/* Hamburger menü düğmesi */}
+        <TouchableOpacity
 
-        <Text style={styles.headerSubtitle}>
-          Türkiye'nin merkezini keşfet
-        </Text>
+          style={styles.menuButton}
+
+          // Drawer menüsünü aç.
+          onPress={() =>
+            navigation.dispatch(DrawerActions.openDrawer())
+          }
+
+          activeOpacity={0.7}
+
+          accessibilityLabel="Menüyü aç"
+
+          >
+
+          {/* Üç yatay çizgiden oluşan hamburger simgesi */}
+          <View style={styles.menuLine} />
+          <View style={styles.menuLine} />
+          <View style={styles.menuLine} />
+
+        </TouchableOpacity>
+
+
+        {/* Uygulama adı ve açıklaması */}
+        <View style={styles.headerContent}>
+
+          <Text style={styles.title}>
+            İç Anadolu Rehberi
+          </Text>
+
+          <Text style={styles.headerSubtitle}>
+            Türkiye'nin merkezini keşfet
+          </Text>
+
+        </View>
 
       </View>
 
@@ -369,10 +401,12 @@ const styles = StyleSheet.create({
     backgroundColor: '#F1F5F9',
   },
 
-  // Üst başlık bölümünün tasarımı
+  // Üst başlık ve hamburger menü alanı
   header: {
+    flexDirection: 'row',
+    alignItems: 'center',
     backgroundColor: '#193B54',
-    paddingHorizontal: 20,
+    paddingHorizontal: 16,
     paddingVertical: 22,
   },
 
@@ -488,74 +522,97 @@ const styles = StyleSheet.create({
   },
 
   // ==========================================
-// ARAMA KUTUSU TASARIMI
-// ==========================================
+  // ARAMA KUTUSU TASARIMI
+  // ==========================================
 
-// Arama kutusu ve temizleme düğmesinin ana alanı
-searchContainer: {
-  flexDirection: 'row',
-  alignItems: 'center',
-  backgroundColor: '#FFFFFF',
-  borderWidth: 1,
-  borderColor: '#CBD5E1',
-  borderRadius: 12,
-  marginHorizontal: 16,
-  marginTop: 16,
-  paddingHorizontal: 15,
-},
+  // Arama kutusu ve temizleme düğmesinin ana alanı
+  searchContainer: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    backgroundColor: '#FFFFFF',
+    borderWidth: 1,
+    borderColor: '#CBD5E1',
+    borderRadius: 12,
+    marginHorizontal: 16,
+    marginTop: 16,
+    paddingHorizontal: 15,
+  },
 
-// Kullanıcının metin yazdığı alan
-searchInput: {
-  flex: 1,
-  height: 50,
-  fontSize: 16,
-  color: '#193B54',
-},
+  // Kullanıcının metin yazdığı alan
+  searchInput: {
+    flex: 1,
+    height: 50,
+    fontSize: 16,
+    color: '#193B54',
+  },
 
-// Aramayı temizleyen X düğmesi
-clearButton: {
-  padding: 10,
-},
+  // Aramayı temizleyen X düğmesi
+  clearButton: {
+    padding: 10,
+  },
 
-// X düğmesinin yazı görünümü
-clearButtonText: {
-  fontSize: 18,
-  color: '#64748B',
-  fontWeight: 'bold',
-},
+  // X düğmesinin yazı görünümü
+  clearButtonText: {
+    fontSize: 18,
+    color: '#64748B',
+    fontWeight: 'bold',
+  },
 
 
-// ==========================================
-// BOŞ LİSTE TASARIMI
-// ==========================================
+  // ==========================================
+  // BOŞ LİSTE TASARIMI
+  // ==========================================
 
-// Arama sonucu bulunamadığında gösterilen alan
-emptyContainer: {
-  alignItems: 'center',
-  paddingVertical: 50,
-  paddingHorizontal: 15,
-},
+  // Arama sonucu bulunamadığında gösterilen alan
+  emptyContainer: {
+    alignItems: 'center',
+    paddingVertical: 50,
+    paddingHorizontal: 15,
+  },
 
-// Sonuç bulunamadı başlığı
-emptyTitle: {
-  fontSize: 19,
-  fontWeight: 'bold',
-  color: '#193B54',
-  marginBottom: 8,
-},
+  // Sonuç bulunamadı başlığı
+  emptyTitle: {
+    fontSize: 19,
+    fontWeight: 'bold',
+    color: '#193B54',
+    marginBottom: 8,
+  },
 
-// Kullanıcıya gösterilen açıklama
-emptyText: {
-  fontSize: 14,
-  color: '#64748B',
-  textAlign: 'center',
-},
+  // Kullanıcıya gösterilen açıklama
+  emptyText: {
+    fontSize: 14,
+    color: '#64748B',
+    textAlign: 'center',
+  },
 
-// Detay ekranına geçişi gösteren ok işareti
-arrow: {
-  fontSize: 30,
-  color: '#94A3B8',
-  marginLeft: 10,
-},
+  // Detay ekranına geçişi gösteren ok işareti
+  arrow: {
+    fontSize: 30,
+    color: '#94A3B8',
+    marginLeft: 10,
+  },
+
+  // Hamburger menü düğmesi
+  menuButton: {
+    width: 40,
+    height: 44,
+    justifyContent: 'center',
+    alignItems: 'center',
+    marginRight: 10,
+  },
+
+  // Hamburger simgesinin her bir yatay çizgisi
+  menuLine: {
+    width: 24,
+    height: 3,
+    backgroundColor: '#FFFFFF',
+    borderRadius: 2,
+    marginVertical: 2,
+  },
+
+  // Başlık ve açıklamanın bulunduğu alan
+  headerContent: {
+    flex: 1,
+  },
 
 });

@@ -13,6 +13,8 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 // Ortak kayıt sistemine erişmek için
 import { useSavedCities } from '../context/SavedContext';
 
+import { DrawerActions } from '@react-navigation/native';
+
 
 // ==========================================
 // 1. KAYDEDİLEN İLLER EKRANI
@@ -132,16 +134,44 @@ export default function SavedScreen({ navigation }) {
       edges={['top', 'left', 'right']}
     >
 
-      {/* Ekranın üst başlık bölümü */}
+      {/* Kaydedilenler ekranının üst başlığı */}
       <View style={styles.header}>
 
-        <Text style={styles.title}>
-          Kaydedilenler
-        </Text>
+        {/* Hamburger menü düğmesi */}
+        <TouchableOpacity
 
-        <Text style={styles.subtitle}>
-          Favori illerin burada yer alacak
-        </Text>
+          style={styles.menuButton}
+
+          // Drawer menüsünü aç.
+          onPress={() =>
+            navigation.dispatch(DrawerActions.openDrawer())
+          }
+
+          activeOpacity={0.7}
+
+          accessibilityLabel="Menüyü aç"
+
+        >
+
+          <View style={styles.menuLine} />
+          <View style={styles.menuLine} />
+          <View style={styles.menuLine} />
+
+        </TouchableOpacity>
+
+
+        {/* Başlık bilgileri */}
+        <View style={styles.headerContent}>
+
+          <Text style={styles.title}>
+            Kaydedilenler
+          </Text>
+
+          <Text style={styles.subtitle}>
+            Favori illerin burada yer alacak
+          </Text>
+
+        </View>
 
       </View>
 
@@ -253,10 +283,12 @@ const styles = StyleSheet.create({
     backgroundColor: '#F1F5F9',
   },
 
-  // Üst başlık alanı
+  // Üst başlık ve hamburger menü alanı
   header: {
+    flexDirection: 'row',
+    alignItems: 'center',
     backgroundColor: '#193B54',
-    paddingHorizontal: 20,
+    paddingHorizontal: 16,
     paddingVertical: 22,
   },
 
@@ -413,6 +445,29 @@ const styles = StyleSheet.create({
     color: '#64748B',
     marginTop: 10,
     textAlign: 'center',
+  },
+
+  // Hamburger menü düğmesi
+  menuButton: {
+    width: 40,
+    height: 44,
+    justifyContent: 'center',
+    alignItems: 'center',
+    marginRight: 10,
+  },
+
+  // Hamburger simgesinin her bir yatay çizgisi
+  menuLine: {
+    width: 24,
+    height: 3,
+    backgroundColor: '#FFFFFF',
+    borderRadius: 2,
+    marginVertical: 2,
+  },
+
+  // Başlık ve açıklamanın bulunduğu alan
+  headerContent: {
+    flex: 1,
   },
 
 });
